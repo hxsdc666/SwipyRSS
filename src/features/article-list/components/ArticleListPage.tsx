@@ -7,7 +7,7 @@ import { ToolbarAnchor } from "@/components/ToolbarAnchor";
 import { FeedIcon } from "@/components/FeedIcon";
 import { ReadStateIcon } from "@/components/ReadStateIcon";
 import { SessionReadCountBadge, SessionStarredCountBadge, UnreadCountBadge } from "@/components/UnreadCountBadge";
-import type { Article, ArticleHeightClass, ArticleMode, Feed, FeedFolder, LoadMoreReason, NextListTarget, SwipeMarkReadMode, ToolbarPosition } from "@/types";
+import type { Article, ArticleHeightClass, ArticleMode, Feed, FeedFolder, ListPageEffect, LoadMoreReason, NextListTarget, SwipeMarkReadMode, ToolbarPosition } from "@/types";
 import { useArticlePages, type ArticlePage } from "../hooks/useArticlePages";
 import { useArticlePaging } from "../hooks/useArticlePaging";
 import { useListToolbarAutoCollapse } from "../hooks/useListToolbarAutoCollapse";
@@ -48,6 +48,7 @@ type Props = {
   refreshKey: number;
   mode: ArticleMode;
   isStarredList: boolean;
+  listPageEffect: ListPageEffect;
   swipeMarkReadMode: SwipeMarkReadMode;
   toolbarPosition: ToolbarPosition;
   autoCollapsePaused: boolean;
@@ -388,7 +389,7 @@ export function ArticleListPage(props: Props) {
   const markOnSwipe = props.active && !props.autoCollapsePaused && !refreshingList
     && (props.swipeMarkReadMode === "both" || props.swipeMarkReadMode === props.mode);
   const { trackRef, currentPage, settledPage, leadingArticleId, hasNextPage, focusedArticleIds, lastReadArticleId, readPreview, suppressClickRef, repositionToPage, stepPage } = useArticlePaging({
-    viewportRef, toolbarRef, pageOffsets, bottomMaskOffsets, articleIds, articles: props.articles,
+    listPageEffect: props.listPageEffect, viewportRef, toolbarRef, pageOffsets, bottomMaskOffsets, articleIds, articles: props.articles,
     toolbarPosition: props.toolbarPosition, resetKey: listKey,
     onPageDirection: handlePageDirection, onAutoMarkRead: markOnSwipe ? props.onMarkRead : undefined,
     contextMenu: {
@@ -1091,34 +1092,36 @@ export function ArticleListPage(props: Props) {
         {props.articles.length === 0 ? (
           <div data-list-toolbar-body data-list-feedback-suppressed={props.toolbarPosition !== "bottom" && (!switchDimmed || markReadConfirmationOpen) ? "true" : undefined} className="article-empty-state grid min-h-0 flex-1 place-items-center text-sm text-muted">没有未读文章，稍后再来看看吧</div>
         ) : (
-          <div ref={viewportRef} data-list-toolbar-body data-list-feedback-suppressed={props.toolbarPosition !== "bottom" && (!switchDimmed || markReadConfirmationOpen) ? "true" : undefined} className={`article-viewport ${hoverLocked ? "article-hover-locked" : ""}`} tabIndex={0} aria-label="文章列表，可上下滑动切换">
-            <div ref={trackRef} className="article-track">
-              {props.articles.map((article) => (
-                <ArticleCard
-                  {...cardActions}
-                  listNow={listNow}
-                  timeSectionLabel={props.timeSectionLabels.get(article.id)}
-                  key={article.id}
-                  article={article}
-                  previewRead={markOnSwipe && !article.isRead && readPreview.ids.has(article.id)}
-                  suppressReadTransition={readPreview.previousIds.has(article.id) || readPreview.ids.has(article.id)}
-                  active={activeArticleIds.has(article.id)}
-                  shortcutNumber={!shortcutsBlocked && (articleNumbersVisible || shortcutMode === "go") && pageIsSettled ? articleShortcutNumbers.get(article.id) : undefined}
-                  starShortcutNumber={!shortcutsBlocked && !articleNumbersVisible && shortcutMode === "star" && pageIsSettled ? articleShortcutNumbers.get(article.id) : undefined}
-                  contextMenuActive={contextMenu.menu?.articleId === article.id}
-                  highlightPhase={readingArticleId === article.id ? "reading"
-                    : visibleReturnSelection?.id === article.id ? visibleReturnSelection.phase : "idle"}
-                  suppressClick={suppressCardClick}
-                  onLayoutChange={recordArticleLayout}
-                />
-              ))}
-              <button type="button" className="article-end" tabIndex={hasNextGroup ? -1 : 0} aria-hidden={hasNextGroup} onClick={() => { loadAttemptPageRef.current = `${listKey}:${currentPage}`; void requestMoreArticles("manual"); }} disabled={!props.hasMore || props.loadingMore} aria-label={loadMoreFailed ? "重新加载更多文章" : props.hasMore ? "加载更多文章" : "已加载全部可用文章"}>
-                <span className="article-end-title">{props.loadingMore ? "正在加载更多…" : loadMoreFailed ? "加载失败，点击重试" : props.hasMore ? "继续下滑将自动加载" : "已加载全部可用文章"}</span>
-                <span className="article-end-next">{props.hasMore ? "获取 FreshRSS 中更早的文章" : "当前列表没有更多文章"}</span>
-              </button>
+          <div className="article-page-frame">
+            <div ref={viewportRef} data-list-toolbar-body data-list-feedback-suppressed={props.toolbarPosition !== "bottom" && (!switchDimmed || markReadConfirmationOpen) ? "true" : undefined} className={`article-viewport ${hoverLocked ? "article-hover-locked" : ""}`} tabIndex={0} aria-label="文章列表，可上下滑动切换">
+              <div ref={trackRef} className="article-track">
+                {props.articles.map((article) => (
+                  <ArticleCard
+                    {...cardActions}
+                    listNow={listNow}
+                    timeSectionLabel={props.timeSectionLabels.get(article.id)}
+                    key={article.id}
+                    article={article}
+                    previewRead={markOnSwipe && !article.isRead && readPreview.ids.has(article.id)}
+                    suppressReadTransition={readPreview.previousIds.has(article.id) || readPreview.ids.has(article.id)}
+                    active={activeArticleIds.has(article.id)}
+                    shortcutNumber={!shortcutsBlocked && (articleNumbersVisible || shortcutMode === "go") && pageIsSettled ? articleShortcutNumbers.get(article.id) : undefined}
+                    starShortcutNumber={!shortcutsBlocked && !articleNumbersVisible && shortcutMode === "star" && pageIsSettled ? articleShortcutNumbers.get(article.id) : undefined}
+                    contextMenuActive={contextMenu.menu?.articleId === article.id}
+                    highlightPhase={readingArticleId === article.id ? "reading"
+                      : visibleReturnSelection?.id === article.id ? visibleReturnSelection.phase : "idle"}
+                    suppressClick={suppressCardClick}
+                    onLayoutChange={recordArticleLayout}
+                  />
+                ))}
+                <button type="button" className="article-end" tabIndex={hasNextGroup ? -1 : 0} aria-hidden={hasNextGroup} onClick={() => { loadAttemptPageRef.current = `${listKey}:${currentPage}`; void requestMoreArticles("manual"); }} disabled={!props.hasMore || props.loadingMore} aria-label={loadMoreFailed ? "重新加载更多文章" : props.hasMore ? "加载更多文章" : "已加载全部可用文章"}>
+                  <span className="article-end-title">{props.loadingMore ? "正在加载更多…" : loadMoreFailed ? "加载失败，点击重试" : props.hasMore ? "继续下滑将自动加载" : "已加载全部可用文章"}</span>
+                  <span className="article-end-next">{props.hasMore ? "获取 FreshRSS 中更早的文章" : "当前列表没有更多文章"}</span>
+                </button>
+              </div>
+              <button type="button" className="article-edge-control previous" tabIndex={hasPreviousGroup ? 0 : -1} aria-hidden={!hasPreviousGroup} disabled={!hasPreviousGroup} onClick={() => activateAdjacentPage(-1)} aria-label={`切换到上一组${previousPreviewArticle ? `，相邻文章：${previousPreviewArticle.title}` : ""}`}/>
+              <button type="button" className="article-edge-control next" tabIndex={hasNextGroup ? 0 : -1} aria-hidden={!hasNextGroup} disabled={!hasNextGroup} onClick={() => activateAdjacentPage(1)} aria-label={`切换到下一组${nextPreviewArticle ? `，相邻文章：${nextPreviewArticle.title}` : ""}`}/>
             </div>
-            <button type="button" className="article-edge-control previous" tabIndex={hasPreviousGroup ? 0 : -1} aria-hidden={!hasPreviousGroup} disabled={!hasPreviousGroup} onClick={() => activateAdjacentPage(-1)} aria-label={`切换到上一组${previousPreviewArticle ? `，相邻文章：${previousPreviewArticle.title}` : ""}`}/>
-            <button type="button" className="article-edge-control next" tabIndex={hasNextGroup ? 0 : -1} aria-hidden={!hasNextGroup} disabled={!hasNextGroup} onClick={() => activateAdjacentPage(1)} aria-label={`切换到下一组${nextPreviewArticle ? `，相邻文章：${nextPreviewArticle.title}` : ""}`}/>
           </div>
         )}
       </div>

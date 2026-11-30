@@ -1,8 +1,9 @@
-import type { ArticleMode, Feed, StartupPageMode, SwipeMarkReadMode, ToolbarPosition } from "@/types";
+import type { ArticleMode, Feed, ListPageEffect, StartupPageMode, SwipeMarkReadMode, ToolbarPosition } from "@/types";
 
 export type BackupSettings = {
   startupPage?: StartupPageMode;
   toolbarPosition?: ToolbarPosition;
+  listPageEffect?: ListPageEffect;
   swipeMarkRead?: SwipeMarkReadMode;
 };
 export type SettingsBackup = {
@@ -41,7 +42,7 @@ export function createSettingsBackup(settings: Required<BackupSettings>, modes: 
   }
   return {
     format: "swipyrss-settings", version: 1,
-    settings: { startupPage: settings.startupPage, toolbarPosition: settings.toolbarPosition, swipeMarkRead: settings.swipeMarkRead },
+    settings: { startupPage: settings.startupPage, toolbarPosition: settings.toolbarPosition, swipeMarkRead: settings.swipeMarkRead, listPageEffect: settings.listPageEffect },
     listModes: {
       ...(isMode(modes["reading-list:root"]) ? { readingList: modes["reading-list:root"] } : {}),
       ...(isMode(modes["starred:root"]) ? { starred: modes["starred:root"] } : {}),
@@ -73,6 +74,10 @@ export function parseSettingsBackup(text: string): SettingsBackup {
   if (Object.hasOwn(input, "swipeMarkRead")) {
     if (!["off", "both", "unread", "all"].includes(input.swipeMarkRead as string)) throw new Error("上滑标记已读的值无效。");
     settings.swipeMarkRead = input.swipeMarkRead as SwipeMarkReadMode;
+  }
+  if (Object.hasOwn(input, "listPageEffect")) {
+    if (input.listPageEffect !== "slide" && input.listPageEffect !== "ink-ripple") throw new Error("列表翻页效果的值无效。");
+    settings.listPageEffect = input.listPageEffect;
   }
   const inputModes = root.listModes === undefined ? {} : record(root.listModes, "listModes");
   const listModes: SettingsBackup["listModes"] = { feeds: {} };

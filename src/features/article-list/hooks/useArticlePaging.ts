@@ -1,6 +1,7 @@
 import { shouldSuppressTouchPress } from "@/components/touchPressFeedback";
 import { getBottomToolbar } from "@/components/toolbarGeometry";
-import type { Article, ToolbarPosition } from "@/types";
+import { startInkRipple } from "./inkRipple";
+import type { Article, ListPageEffect, ToolbarPosition } from "@/types";
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { measureArticlePage } from "./articleVisibility";
 
@@ -41,6 +42,7 @@ const EMPTY_READ_PREVIEW: ReadonlySet<string> = new Set();
 const NO_READ_PREVIEW = { ids: EMPTY_READ_PREVIEW, previousIds: EMPTY_READ_PREVIEW };
 
 type PagingOptions = {
+  listPageEffect: ListPageEffect;
   viewportRef: RefObject<HTMLDivElement | null>;
   toolbarRef: RefObject<HTMLDivElement | null>;
   pageOffsets: number[];
@@ -151,7 +153,7 @@ function applyMaskGeometry(
  * 的状态机，防止一次强惯性连续翻两页，又允许用户快速发起下一次手势。
  */
 export function useArticlePaging({
-  viewportRef, toolbarRef, pageOffsets, bottomMaskOffsets, articleIds, articles, toolbarPosition, resetKey,
+  listPageEffect, viewportRef, toolbarRef, pageOffsets, bottomMaskOffsets, articleIds, articles, toolbarPosition, resetKey,
   onPageDirection, onAutoMarkRead, contextMenu,
 }: PagingOptions) {
   const enabled = articles.length > 0;
@@ -384,9 +386,10 @@ export function useArticlePaging({
   useLayoutEffect(() => {
     if (!enabled) return;
     const viewportElement = viewportRef.current;
-    const track = trackRef.current;
-    if (!viewportElement || !track) return;
+    const trackElement = trackRef.current;
+    if (!viewportElement || !trackElement) return;
     const viewport = viewportElement;
+    const track = trackElement;
 
     // Pointer drag state handles touch, pen, and mouse dragging.
     // 指针拖动状态：负责触摸、触控笔和鼠标拖拽。
@@ -418,6 +421,8 @@ export function useArticlePaging({
     let pagingSettleTimer = 0;
     let readBatchFrame = 0;
     let paging = false;
+    const inkMode = listPageEffect === "ink-ripple";
+    let ripple: ReturnType<typeof startInkRipple> | null = null;
     let pagingSequence = 0;
     let finishPagingAnimation: ((completed: boolean) => void) | null = null;
     let dragDeparture: ReturnType<typeof captureDeparture> | null = null;
@@ -522,6 +527,7 @@ export function useArticlePaging({
     };
 
     const renderDrag = (geometry: NonNullable<typeof dragGeometry>, dy: number) => {
+      if (inkMode) return;
       const { from } = geometry;
       const to = dy < 0 ? geometry.next : geometry.previous;
       const offset = from === to ? dy * 0.22 : dy;
@@ -639,6 +645,8 @@ export function useArticlePaging({
      * 取消旧的动画完成器，避免被中断的吸附稍后释放或覆盖新状态。
      */
     function cancelPagingCompletion() {
+      ripple?.remove();
+      ripple = null;
       pagingSequence += 1;
       window.clearTimeout(pagingSettleTimer);
       finishPagingAnimation = null;
@@ -664,12 +672,18 @@ export function useArticlePaging({
         if (card && card.top < geometry.offset + geometry.topHeight
           && card.top + card.element.offsetHeight > geometry.offset) showReadPreview(edgeArticleId);
       }
+      if (inkMode && targetPage !== previousPage && typeof viewport.animate === "function"
+        && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        duration = Math.min(duration, 360);
+        ripple = startInkRipple(viewport, track, getPageGeometry(viewport, previousPage).offset, targetPage > previousPage, duration);
+      }
       setPaging(true);
       pageRef.current = targetPage;
       setCurrentPage(targetPage);
       setLeadingArticleId(targetAnchor);
-      translate(geometry.offset, duration);
-      applyMaskGeometry(viewport, geometry, duration);
+      const slideDuration = inkMode ? 0 : duration;
+      translate(geometry.offset, slideDuration);
+      applyMaskGeometry(viewport, geometry, slideDuration);
 
       const complete = (completed: boolean) => {
         if (sequence !== pagingSequence) return;
@@ -694,6 +708,11 @@ export function useArticlePaging({
         scheduleReadBatch();
       };
       finishPagingAnimation = complete;
+      if (inkMode && !ripple) {
+        complete(true);
+        return;
+      }
+      if (ripple) ripple.animation.onfinish = () => complete(true);
       pagingSettleTimer = window.setTimeout(() => complete(true), duration + PAGE_SETTLE_FALLBACK_MS);
     }
 
@@ -1107,7 +1126,7 @@ export function useArticlePaging({
       window.removeEventListener("pagehide", suspendInteraction);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [enabled, getPageGeometry, getTrackGeometry, refreshLayout, resetKey, scheduleLayoutRefresh, toolbarRef, viewportRef]);
+  }, [enabled, listPageEffect, getPageGeometry, getTrackGeometry, refreshLayout, resetKey, scheduleLayoutRefresh, toolbarRef, viewportRef]);
 
   useLayoutEffect(() => {
     const maximumPage = Math.max(0, pageCount - 1);

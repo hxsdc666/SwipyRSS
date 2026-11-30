@@ -19,12 +19,12 @@ const feeds = [
 ];
 
 test("export contains only allowed settings and explicitly remembered URL-based modes", () => {
-  const backup = api.createSettingsBackup({ startupPage: "last-list", toolbarPosition: "right", swipeMarkRead: "both", username: "SECRET" }, {
+  const backup = api.createSettingsBackup({ startupPage: "last-list", toolbarPosition: "right", swipeMarkRead: "both", listPageEffect: "ink-ripple", username: "SECRET" }, {
     "reading-list:root": "unread", "starred:root": "all", "feed:new-100": "all",
     "feed:deleted": "unread", "folder:private-folder": "unread",
   }, [...feeds, { id: "missing-url", title: "Private", folderIds: [] }]);
   assert.deepEqual(plain(backup), { ...base,
-    settings: { startupPage: "last-list", toolbarPosition: "right", swipeMarkRead: "both" },
+    settings: { startupPage: "last-list", toolbarPosition: "right", swipeMarkRead: "both", listPageEffect: "ink-ripple" },
     listModes: { readingList: "unread", starred: "all", feeds: { "https://example.com/rss?token=one": "all" } },
   });
   assert.doesNotMatch(JSON.stringify(backup), /SECRET|new-100|deleted|private-folder|missing-url/);
@@ -55,6 +55,7 @@ test("malformed JSON, future versions, invalid shapes, enums and feed URLs are r
     { ...base, listModes: { feeds: { "javascript:alert(1)": "all" } } },
     { ...base, listModes: { feeds: { "https://example.com/rss": "invalid" } } },
     { ...base, listModes: { feeds: { "https://EXAMPLE.com/rss": "all", "https://example.com/rss": "unread" } } },
+    { ...base, settings: { listPageEffect: "unknown" } },
     { ...base, settings: { unknown: 1 } },
   ]) assert.throws(() => api.parseSettingsBackup(JSON.stringify(value)), JSON.stringify(value));
   assert.throws(() => api.parseSettingsBackup(" ".repeat(1_048_577)), /1 MB/);

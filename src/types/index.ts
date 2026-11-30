@@ -3,6 +3,7 @@
  * 用户选择的文章列表范围。
  */
 export type ArticleMode = "all" | "unread";
+export type ListPageEffect = "slide" | "ink-ripple";
 
 /**
  * The article list shown whenever the application starts.

@@ -24,6 +24,7 @@ import type {
   Feed,
   FeedFolder,
   FreshRssConnectionInput,
+  ListPageEffect,
   LoadMoreReason,
   NextListTarget,
   SavedFreshRssConnection,
@@ -44,6 +45,7 @@ const ARTICLE_MODE_STORAGE_PREFIX = "swipyrss.article-mode.v1";
 const LIST_SCOPE_STORAGE_PREFIX = "swipyrss.list-scope.v1";
 const TOOLBAR_POSITION_STORAGE_KEY = "swipyrss.toolbar-position.v1";
 const SWIPE_MARK_READ_STORAGE_KEY = "swipyrss.swipe-mark-read.v1";
+const PAGE_EFFECT_STORAGE_KEY = "swipyrss.list-page-effect.v1";
 const STARTUP_PAGE_STORAGE_KEY = "swipyrss.startup-page.v1";
 const UNREAD_REFRESH_THROTTLE_MS = 60_000;
 
@@ -120,6 +122,11 @@ function loadSwipeMarkReadMode(): SwipeMarkReadMode {
     // 禁用本地存储时仍使用默认设置。
   }
   return "unread";
+}
+
+function loadListPageEffect(): ListPageEffect {
+  try { return window.localStorage.getItem(PAGE_EFFECT_STORAGE_KEY) === "ink-ripple" ? "ink-ripple" : "slide"; }
+  catch { return "slide"; }
 }
 
 function loadStartupPageMode(): StartupPageMode {
@@ -375,6 +382,7 @@ export default function App({ platform }: { platform: AppPlatform }) {
   const [startupPageMode, setStartupPageMode] = useState<StartupPageMode>(loadStartupPageMode);
   const startupPageModeRef = useRef(startupPageMode);
   const [toolbarPosition, setToolbarPosition] = useState<ToolbarPosition>(loadToolbarPosition);
+  const [listPageEffect, setListPageEffect] = useState(loadListPageEffect);
   const [swipeMarkReadMode, setSwipeMarkReadMode] = useState<SwipeMarkReadMode>(loadSwipeMarkReadMode);
   const [bulkReadAutoAdvance, setBulkReadAutoAdvance] = useState<BulkReadAutoAdvance>(loadBulkReadAutoAdvance);
   const [scope, setScope] = useState<ListScope>(READING_LIST_SCOPE);
@@ -1775,6 +1783,12 @@ export default function App({ platform }: { platform: AppPlatform }) {
     }
   }, []);
 
+  const changeListPageEffect = (effect: ListPageEffect) => {
+    setListPageEffect(effect);
+    try { window.localStorage.setItem(PAGE_EFFECT_STORAGE_KEY, effect); }
+    catch { /* Keep the choice for this session if storage is unavailable. */ }
+  };
+
   const changeBulkReadAutoAdvance = useCallback((value: BulkReadAutoAdvance) => {
     setBulkReadAutoAdvance(value);
     saveBulkReadAutoAdvance(value);
@@ -1808,7 +1822,8 @@ export default function App({ platform }: { platform: AppPlatform }) {
     startupPage: startupPageMode,
     toolbarPosition,
     swipeMarkRead: swipeMarkReadMode,
-  }, articleModesRef.current, feeds), [feeds, startupPageMode, swipeMarkReadMode, toolbarPosition]);
+    listPageEffect,
+  }, articleModesRef.current, feeds), [feeds, listPageEffect, startupPageMode, swipeMarkReadMode, toolbarPosition]);
 
   const importSettings = useCallback((input: SettingsBackup) => {
     // Revalidate at the write boundary and persist only explicit allowlisted keys.
@@ -1820,6 +1835,7 @@ export default function App({ platform }: { platform: AppPlatform }) {
     const { settings } = backup;
     if (settings.startupPage !== undefined) writes.push([STARTUP_PAGE_STORAGE_KEY, settings.startupPage]);
     if (settings.toolbarPosition !== undefined) writes.push([TOOLBAR_POSITION_STORAGE_KEY, settings.toolbarPosition]);
+    if (settings.listPageEffect !== undefined) writes.push([PAGE_EFFECT_STORAGE_KEY, settings.listPageEffect]);
     if (settings.swipeMarkRead !== undefined) writes.push([SWIPE_MARK_READ_STORAGE_KEY, settings.swipeMarkRead]);
     if (Object.keys(plan.modes).length) {
       if (!articleModeStorageKey || articleModeStorageKeyRef.current !== articleModeStorageKey) {
@@ -1834,6 +1850,7 @@ export default function App({ platform }: { platform: AppPlatform }) {
       startupPageModeRef.current = settings.startupPage;
     }
     if (settings.toolbarPosition !== undefined) setToolbarPosition(settings.toolbarPosition);
+    if (settings.listPageEffect !== undefined) setListPageEffect(settings.listPageEffect);
     if (settings.swipeMarkRead !== undefined) setSwipeMarkReadMode(settings.swipeMarkRead);
     articleModesRef.current = nextModes;
     const nextMode = plan.modes[getScopeKey(scope)];
@@ -1934,7 +1951,7 @@ export default function App({ platform }: { platform: AppPlatform }) {
       <button ref={backdropRef} className={`fixed inset-y-0 left-0 z-40 w-full border-0 bg-[rgba(14,24,38,.28)] transition-opacity duration-300 lg:hidden ${sidebarOpen ? "opacity-100" : "pointer-events-none opacity-0"}`} aria-label="关闭侧边栏" onClick={closeSidebar}/>
       <main ref={mainRef} className="relative h-full min-h-0 min-w-0 overflow-hidden" inert={shortcutHelpOpen}>
         {view === "settings" ? (
-          <SettingsPage connectionDefaults={connectionDefaults} startupPageMode={startupPageMode} onStartupPageModeChange={changeStartupPageMode} toolbarPosition={toolbarPosition} onToolbarPositionChange={changeToolbarPosition} connection={connection} configured={Boolean(connection)} swipeMarkReadMode={swipeMarkReadMode} onSwipeMarkReadModeChange={changeSwipeMarkReadMode} bulkReadAutoAdvance={bulkReadAutoAdvance} onBulkReadAutoAdvanceChange={changeBulkReadAutoAdvance} onCancel={() => setView("list")} onOpenSidebar={openSidebar} onOpenShortcutHelp={() => setShortcutHelpOpen(true)} onOpenSettingsBackup={() => setSettingsBackupOpen(true)} onSave={saveSettings} clearingFeedIcons={clearingFeedIcons !== null && clearingFeedIcons === feedIconCache} onClearFeedIcons={feedIconCache ? clearFeedIcons : undefined}/>
+          <SettingsPage listPageEffect={listPageEffect} onListPageEffectChange={changeListPageEffect} connectionDefaults={connectionDefaults} startupPageMode={startupPageMode} onStartupPageModeChange={changeStartupPageMode} toolbarPosition={toolbarPosition} onToolbarPositionChange={changeToolbarPosition} connection={connection} configured={Boolean(connection)} swipeMarkReadMode={swipeMarkReadMode} onSwipeMarkReadModeChange={changeSwipeMarkReadMode} bulkReadAutoAdvance={bulkReadAutoAdvance} onBulkReadAutoAdvanceChange={changeBulkReadAutoAdvance} onCancel={() => setView("list")} onOpenSidebar={openSidebar} onOpenShortcutHelp={() => setShortcutHelpOpen(true)} onOpenSettingsBackup={() => setSettingsBackupOpen(true)} onSave={saveSettings} clearingFeedIcons={clearingFeedIcons !== null && clearingFeedIcons === feedIconCache} onClearFeedIcons={feedIconCache ? clearFeedIcons : undefined}/>
         ) : (
           <>
             <div className="h-full min-h-0" aria-hidden={view === "reader"} inert={view === "reader"}>
@@ -1950,6 +1967,7 @@ export default function App({ platform }: { platform: AppPlatform }) {
                 autoCollapsePaused={loadingList || shortcutHelpOpen || Boolean(externalUrl)}
                 sidebarOpen={sidebarOpen}
                 sideToolbarCollapsedRef={sideListToolbarCollapsedRef}
+                listPageEffect={listPageEffect}
                 swipeMarkReadMode={swipeMarkReadMode}
                 selectedFeed={selectedFeed}
                 selectedFolder={selectedFolder}

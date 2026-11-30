@@ -7,7 +7,7 @@ import type { ConnectionDefaults } from "@/platform/Platform";
 import { SettingsSelect } from "./SettingsSelect";
 import { SwipeMarkReadSelect } from "./SwipeMarkReadSelect";
 import { VersionSettings } from "@/features/versions/components/VersionControls";
-import type { FreshRssConnectionInput, SavedFreshRssConnection, StartupPageMode, SwipeMarkReadMode, ToolbarPosition } from "@/types";
+import type { ListPageEffect, FreshRssConnectionInput, SavedFreshRssConnection, StartupPageMode, SwipeMarkReadMode, ToolbarPosition } from "@/types";
 
 type Props = {
   connectionDefaults: ConnectionDefaults;
@@ -17,6 +17,8 @@ type Props = {
   onStartupPageModeChange: (mode: StartupPageMode) => void;
   toolbarPosition: ToolbarPosition;
   onToolbarPositionChange: (position: ToolbarPosition) => void;
+  listPageEffect: ListPageEffect;
+  onListPageEffectChange: (effect: ListPageEffect) => void;
   swipeMarkReadMode: SwipeMarkReadMode;
   onSwipeMarkReadModeChange: (mode: SwipeMarkReadMode) => void;
   bulkReadAutoAdvance: BulkReadAutoAdvance;
@@ -34,7 +36,7 @@ type Props = {
  * Display application settings and ensure saved API passwords are never returned to React.
  * 展示应用设置，并保证已保存的 API 密码不会重新回传给 React。
  */
-export function SettingsPage({ connectionDefaults, connection, configured, startupPageMode, onStartupPageModeChange, toolbarPosition, onToolbarPositionChange, swipeMarkReadMode, onSwipeMarkReadModeChange, bulkReadAutoAdvance, onBulkReadAutoAdvanceChange, clearingFeedIcons, onClearFeedIcons, onCancel, onOpenSidebar, onOpenShortcutHelp, onOpenSettingsBackup, onSave }: Props) {
+export function SettingsPage({ listPageEffect, onListPageEffectChange, connectionDefaults, connection, configured, startupPageMode, onStartupPageModeChange, toolbarPosition, onToolbarPositionChange, swipeMarkReadMode, onSwipeMarkReadModeChange, bulkReadAutoAdvance, onBulkReadAutoAdvanceChange, clearingFeedIcons, onClearFeedIcons, onCancel, onOpenSidebar, onOpenShortcutHelp, onOpenSettingsBackup, onSave }: Props) {
   const initialValue = useMemo<FreshRssConnectionInput>(() => ({
     apiUrl: connection?.apiUrl ?? connectionDefaults.apiUrl,
     username: connection?.username ?? connectionDefaults.username,
@@ -68,7 +70,7 @@ export function SettingsPage({ connectionDefaults, connection, configured, start
 
           <section className="settings-card" aria-labelledby="swipe-mark-read-title">
             <div className="settings-card-header">
-              <div><h3 id="swipe-mark-read-title">阅读设置</h3><p>调整启动页面、上滑标记已读的方式与工具栏位置。</p></div>
+              <div><h3 id="swipe-mark-read-title">阅读设置</h3><p>调整启动页面、列表翻页方式与工具栏位置。</p></div>
             </div>
             <div className="settings-field">
               <div className="settings-field-copy">
@@ -88,6 +90,14 @@ export function SettingsPage({ connectionDefaults, connection, configured, start
               <SettingsSelect id="bulk-read-auto-advance" labelId="bulk-read-auto-advance-label" value={bulkReadAutoAdvance} onChange={onBulkReadAutoAdvanceChange}
                 options={[{ value: "off", label: "不自动切换" }, { value: "all", label: "仅全部已读后" },
                   { value: "above", label: "仅右键上方已读后" }, { value: "both", label: "两种操作后都切换" }]}/>
+            </div>
+            <div className="settings-field">
+              <div className="settings-field-copy">
+                <label id="list-page-effect-label" htmlFor="list-page-effect">列表翻页效果</label>
+                <p>上滑或下滑文章列表时，沿翻页方向显示新一页。</p>
+              </div>
+              <SettingsSelect id="list-page-effect" labelId="list-page-effect-label" value={listPageEffect} onChange={onListPageEffectChange}
+                options={[{ value: "slide", label: "滑动" }, { value: "ink-ripple", label: "墨水屏水波纹" }]}/>
             </div>
             <TimeZoneSelect/>
             <div className="settings-field">

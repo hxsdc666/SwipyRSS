@@ -219,6 +219,20 @@ button { font: inherit; }
  * the browser.
  * 单指横向开侧栏、纵向翻页由应用处理，双指缩放保留给浏览器。
  */
+.article-page-frame { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: clip; border-radius: 16px; }
+.ink-ripple-sheet {
+  position: absolute; inset: -20px 0; z-index: 5; overflow: hidden; pointer-events: none;
+  background: var(--color-canvas); will-change: transform;
+}
+.ink-ripple-sheet.forward {
+  border-radius: 0 0 50% 50% / 0 0 18px 18px;
+  box-shadow: 0 2px 0 rgb(54 57 61 / 20%), 0 5px 0 rgb(96 98 101 / 10%), 0 8px 6px rgb(65 68 70 / 8%);
+}
+.ink-ripple-sheet.backward {
+  border-radius: 50% 50% 0 0 / 18px 18px 0 0;
+  box-shadow: 0 -2px 0 rgb(54 57 61 / 20%), 0 -5px 0 rgb(96 98 101 / 10%), 0 -8px 6px rgb(65 68 70 / 8%);
+}
+.ink-ripple-page { position: absolute; inset: 20px 0; overflow: hidden; will-change: transform; }
 .article-viewport { --list-safe-area-bottom: env(safe-area-inset-bottom,0px); position: relative; min-height: 0; flex: 1; overflow: clip; border-radius: 16px; overscroll-behavior: contain; scroll-margin-top: 80px; touch-action: pinch-zoom; }
 .article-track { display: flex; width: 100%; max-width: 792px; min-height: 100%; flex-direction: column; margin-inline: auto; padding-top: 8px; will-change: transform; }
 .article-group { position: relative; display: flex; flex-direction: column; }
