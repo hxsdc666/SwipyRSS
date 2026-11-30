@@ -33,11 +33,14 @@ export function startInkRipple(
   sheet.className = `ink-ripple-sheet ${forward ? "forward" : "backward"}`;
   sheet.inert = true;
   sheet.setAttribute("aria-hidden", "true");
-  sheet.append(snapshot);
+  const paper = document.createElement("div");
+  paper.className = "ink-ripple-paper";
+  paper.append(snapshot);
+  sheet.append(paper);
   viewport.after(sheet);
 
-  const travel = (viewport.clientHeight + 40) * (forward ? -1 : 1);
-  const timing = { duration, easing: "cubic-bezier(.25,.55,.4,1)", fill: "both" as const };
+  const travel = sheet.offsetHeight * (forward ? -1 : 1);
+  const timing = { duration, easing: "cubic-bezier(.32,.18,.56,.90)", fill: "both" as const };
   const move = (element: HTMLElement, distance: number) => element.animate(
     [{ transform: "translateY(0)" }, { transform: `translateY(${distance}px)` }], timing,
   );

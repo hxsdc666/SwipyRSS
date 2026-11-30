@@ -221,18 +221,28 @@ button { font: inherit; }
  */
 .article-page-frame { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: clip; border-radius: 16px; }
 .ink-ripple-sheet {
-  position: absolute; inset: -20px 0; z-index: 5; overflow: hidden; pointer-events: none;
-  background: var(--color-canvas); will-change: transform;
+  --ripple-padding: 72px;
+  position: absolute; inset: calc(-1 * var(--ripple-padding)) 0; z-index: 5; pointer-events: none;
+  will-change: transform;
 }
-.ink-ripple-sheet.forward {
-  border-radius: 0 0 50% 50% / 0 0 18px 18px;
-  box-shadow: 0 2px 0 rgb(54 57 61 / 20%), 0 5px 0 rgb(96 98 101 / 10%), 0 8px 6px rgb(65 68 70 / 8%);
+.ink-ripple-paper { position: absolute; inset: 0; overflow: hidden; background: var(--color-canvas); }
+.ink-ripple-sheet.forward .ink-ripple-paper { border-radius: 0 0 50% 50% / 0 0 18px 18px; }
+.ink-ripple-sheet.backward .ink-ripple-paper { border-radius: 50% 50% 0 0 / 18px 18px 0 0; }
+.ink-ripple-page { position: absolute; inset: var(--ripple-padding) 0; overflow: hidden; will-change: transform; }
+
+/* Both pages remain visible to this narrow backdrop filter. The middle of the
+ * arc is white; its mask feathers the blur into the untouched text on each side. */
+.ink-ripple-sheet::after {
+  content: ""; position: absolute; inset-inline: 0; height: 112px;
+  --ripple-arc: ellipse 90% 100px at 50% var(--ripple-origin);
+  --ripple-feather: radial-gradient(var(--ripple-arc), transparent 62%, #000 94%, #000 106%, transparent 138%);
+  background: radial-gradient(var(--ripple-arc), transparent 75%, rgb(255 255 255 / 38%) 89%,
+    white 97%, white 103%, rgb(255 255 255 / 38%) 111%, transparent 125%);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  -webkit-mask-image: var(--ripple-feather); mask-image: var(--ripple-feather);
 }
-.ink-ripple-sheet.backward {
-  border-radius: 50% 50% 0 0 / 18px 18px 0 0;
-  box-shadow: 0 -2px 0 rgb(54 57 61 / 20%), 0 -5px 0 rgb(96 98 101 / 10%), 0 -8px 6px rgb(65 68 70 / 8%);
-}
-.ink-ripple-page { position: absolute; inset: 20px 0; overflow: hidden; will-change: transform; }
+.ink-ripple-sheet.forward::after { bottom: -56px; --ripple-origin: calc(50% - 100px); }
+.ink-ripple-sheet.backward::after { top: -56px; --ripple-origin: calc(50% + 100px); }
 .article-viewport { --list-safe-area-bottom: env(safe-area-inset-bottom,0px); position: relative; min-height: 0; flex: 1; overflow: clip; border-radius: 16px; overscroll-behavior: contain; scroll-margin-top: 80px; touch-action: pinch-zoom; }
 .article-track { display: flex; width: 100%; max-width: 792px; min-height: 100%; flex-direction: column; margin-inline: auto; padding-top: 8px; will-change: transform; }
 .article-group { position: relative; display: flex; flex-direction: column; }

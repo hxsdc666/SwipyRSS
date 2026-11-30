@@ -9,6 +9,7 @@ const DRAG_SLOP = 6;
 const TOUCH_PRESS_DELAY_MS = 60;
 const TOUCH_PRESS_FEEDBACK_MS = 180;
 const PAGE_SETTLE_MS = 520;
+const INK_RIPPLE_DURATION_MS = 820;
 const CONTINUOUS_PAGE_SETTLE_MS = 420;
 const WHEEL_MEANINGFUL_IDLE_MS = 110;
 const WHEEL_EVENT_MIN_DELTA = 4;
@@ -674,7 +675,7 @@ export function useArticlePaging({
       }
       if (inkMode && targetPage !== previousPage && typeof viewport.animate === "function"
         && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        duration = Math.min(duration, 360);
+        duration = INK_RIPPLE_DURATION_MS;
         ripple = startInkRipple(viewport, track, getPageGeometry(viewport, previousPage).offset, targetPage > previousPage, duration);
       }
       setPaging(true);
