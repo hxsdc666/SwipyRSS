@@ -224,7 +224,7 @@ button { font: inherit; }
   position: absolute; inset: 0;
 }
 .ink-ripple-stage {
-  --ripple-band-height: clamp(150px, 24vh, 220px);
+  --ripple-band-height: clamp(240px, 38vh, 360px);
   z-index: 5; overflow: hidden; pointer-events: none;
 }
 .ink-ripple-page { overflow: hidden; background: var(--color-canvas); }
@@ -235,8 +235,8 @@ button { font: inherit; }
 }
 .ink-ripple-crest {
   position: absolute; inset: 0 0 auto; height: var(--ripple-band-height);
-  background: linear-gradient(to bottom, transparent 39%, rgb(255 255 255 / 24%) 46%,
-    white 49%, white 51%, rgb(255 255 255 / 24%) 54%, transparent 61%);
+  background: linear-gradient(to bottom, transparent calc(50% - 22px), rgb(255 255 255 / 24%) calc(50% - 8px),
+    white calc(50% - 2px), white calc(50% + 2px), rgb(255 255 255 / 24%) calc(50% + 8px), transparent calc(50% + 22px));
   will-change: transform;
 }
 .article-viewport { --list-safe-area-bottom: env(safe-area-inset-bottom,0px); position: relative; min-height: 0; flex: 1; overflow: clip; border-radius: 16px; overscroll-behavior: contain; scroll-margin-top: 80px; touch-action: pinch-zoom; }
