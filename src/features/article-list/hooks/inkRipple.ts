@@ -1,8 +1,7 @@
-// Keep the old page stationary inside a moving, curved paper edge. The live list
-// beneath it already shows the destination and remains the sole interaction target.
-export function startInkRipple(
-  viewport: HTMLElement, track: HTMLElement, offset: number, forward: boolean, duration: number,
-) {
+type RipplePage = { offset: number; topHeight: number; bottomTop: number };
+
+function capturePage(viewport: HTMLElement, track: HTMLElement, geometry: RipplePage) {
+  const { offset } = geometry;
   const snapshot = document.createElement("div");
   snapshot.className = "ink-ripple-page";
   const oldTrack = document.createElement("div");
@@ -27,32 +26,61 @@ export function startInkRipple(
     oldTrack.append(row);
   }
   snapshot.append(oldTrack);
-  for (const mask of viewport.querySelectorAll(".article-edge-control")) snapshot.append(mask.cloneNode(true));
+  for (const mask of viewport.querySelectorAll<HTMLElement>(".article-edge-control")) {
+    const copy = mask.cloneNode(true) as HTMLElement;
+    copy.style.transition = "none";
+    if (mask.classList.contains("previous")) copy.style.height = `${geometry.topHeight}px`;
+    else copy.style.top = `${geometry.bottomTop}px`;
+    snapshot.append(copy);
+  }
+  return snapshot;
+}
 
-  const sheet = document.createElement("div");
-  sheet.className = `ink-ripple-sheet ${forward ? "forward" : "backward"}`;
-  sheet.inert = true;
-  sheet.setAttribute("aria-hidden", "true");
-  const paper = document.createElement("div");
-  paper.className = "ink-ripple-paper";
-  paper.append(snapshot);
-  sheet.append(paper);
-  viewport.after(sheet);
+// Filter the actual outgoing and incoming text together. A moving mask reveals
+// this softened copy only near the page boundary, leaving distant rows sharp.
+export function startInkRipple(
+  viewport: HTMLElement, track: HTMLElement, from: RipplePage, to: RipplePage, forward: boolean, duration: number,
+) {
+  const stage = document.createElement("div");
+  stage.className = "ink-ripple-stage";
+  stage.inert = true;
+  stage.setAttribute("aria-hidden", "true");
 
-  const travel = sheet.offsetHeight * (forward ? -1 : 1);
-  const timing = { duration, easing: "cubic-bezier(.32,.18,.56,.90)", fill: "both" as const };
-  const move = (element: HTMLElement, distance: number) => element.animate(
-    [{ transform: "translateY(0)" }, { transform: `translateY(${distance}px)` }], timing,
-  );
-  const edge = move(sheet, travel);
-  const contents = move(snapshot, -travel);
+  const oldPage = capturePage(viewport, track, from);
+  const softOldPage = oldPage.cloneNode(true) as HTMLElement;
+  const softPages = document.createElement("div");
+  softPages.className = "ink-ripple-soft-pages";
+  softPages.append(capturePage(viewport, track, to), softOldPage);
+  const band = document.createElement("div");
+  band.className = "ink-ripple-band";
+  band.append(softPages);
+  const crest = document.createElement("div");
+  crest.className = "ink-ripple-crest";
+  stage.append(oldPage, band, crest);
+  viewport.after(stage);
+
+  const height = viewport.clientHeight;
+  const halfBand = crest.offsetHeight / 2;
+  const start = forward ? height + halfBand : -halfBand;
+  const end = height - start;
+  const timing = { duration, easing: "cubic-bezier(.30,.22,.65,.82)", fill: "both" as const };
+  const positions = [start, end];
+  const clips = positions.map(y => ({
+    clipPath: forward ? `inset(0 0 ${height - y}px 0)` : `inset(${y}px 0 0 0)`,
+  }));
+  const edge = oldPage.animate(clips, timing);
+  const animations = [
+    edge,
+    softOldPage.animate(clips, timing),
+    band.animate(positions.map(y => ({ maskPosition: `0px ${y - halfBand}px` })), timing),
+    crest.animate(positions.map(y => ({ transform: `translateY(${y - halfBand}px)` })), timing),
+  ];
   return {
     animation: edge,
     remove() {
       edge.onfinish = null;
-      edge.cancel();
-      contents.cancel();
-      sheet.remove();
+      for (const animation of animations) animation.cancel();
+      stage.remove();
     },
   };
 }
